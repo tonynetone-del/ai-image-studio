@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="AI Image Studio Universale: genera immagini con Puter, AI Horde, Pollinations e Craiyon, con scelta automatica del motore per file:// o https." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>" />
+<title>AI Image Studio · Universale · Rispetta ogni apertura e ogni prompt</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://js.puter.com/v2/"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#0a0a0f;--bg-soft:#12121a;--card:#16161f;--card-2:#1c1c28;--border:#2a2a38;--text:#f4f4f8;--muted:#9a9ab0;--accent:#8b5cf6;--accent-2:#ec4899;--radius:14px}
+*{box-sizing:border-box} body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--bg);background-image:radial-gradient(900px 600px at 0% -10%,rgba(139,92,246,.18),transparent 60%),radial-gradient(900px 600px at 100% 0%,rgba(236,72,153,.14),transparent 60%);line-height:1.5;margin:0}
+.panel{background:linear-gradient(180deg,var(--card),var(--card-2));border:1px solid var(--border);border-radius:var(--radius)}
+.studio-input{width:100%;background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:11px 13px;font-size:.9rem;outline:none}
+.chip{border:1px solid var(--border);background:var(--bg-soft);color:var(--muted);padding:7px 12px;border-radius:999px;font-size:.78rem;cursor:pointer}
+.chip.active{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border:none;border-radius:12px;font-weight:700}
+.btn-primary:disabled{opacity:.55}
+.spinner{width:44px;height:44px;border:3.5px solid rgba(139,92,246,.2);border-top-color:var(--accent);border-right-color:var(--accent-2);border-radius:50%;animation:spin .95s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gitem{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:1px solid var(--border);cursor:pointer;background:var(--bg-soft)}
+.gitem img{width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+<div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5">
+<header class="flex flex-wrap justify-between gap-4 pb-6">
+<div class="flex items-center gap-3.5"><div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl" style="background:linear-gradient(135deg,var(--accent),var(--accent-2))">🎨</div><div><h1 class="text-xl sm:text-2xl font-extrabold">AI Image Studio <span class="text-emerald-400 text-sm">UNIVERSALE</span></h1><p class="text-xs text-[#9a9ab0]">5 motori gratuiti · Rispetta ogni apertura e ogni prompt</p></div></div>
+<span id="modeBadge" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 text-xs font-semibold">Rilevo apertura...</span>
+</header>
+
+<div id="openInfo" class="p-4 mb-6 rounded-xl border border-cyan-500/30 bg-cyan-500/5 text-xs leading-relaxed"></div>
+
+<main class="grid grid-cols-1 lg:grid-cols-[390px_minmax(0,1fr)] gap-6 items-start">
+<section class="panel p-5">
+<h2 class="font-bold mb-4">✨ Crea la tua immagine</h2>
+<div class="mb-4"><div class="flex justify-between mb-1.5"><label for="prompt" class="text-xs text-[#9a9ab0]">Descrivi l'immagine</label><button id="randomPromptBtn" class="text-xs text-purple-400 cursor-pointer">🎲 Idea casuale</button></div>
+<textarea id="prompt" rows="4" maxlength="2000" class="studio-input resize-y min-h-[110px]" placeholder="Es: Un gatto astronauta che fluttua nello spazio, stile cinematografico"></textarea>
+<div class="flex justify-between mt-1 text-[11px] text-[#9a9ab0]"><span>Ctrl + Invio</span><span><span id="charCount">0</span> / 2000</span></div></div>
+
+<div class="mb-4"><span class="block text-xs text-[#9a9ab0] mb-2">Stile</span><div id="styleChips" class="flex flex-wrap gap-2">
+<button class="chip active" data-style="">Automatico</button>
+<button class="chip" data-style=", photorealistic, 8k, highly detailed, sharp focus">Fotorealistico</button>
+<button class="chip" data-style=", anime style, vibrant colors, studio quality">Anime</button>
+<button class="chip" data-style=", oil painting, classical fine art, visible brushstrokes">Pittura ad olio</button>
+<button class="chip" data-style=", digital art, concept art, intricate details">Digital Art</button>
+<button class="chip" data-style=", watercolor, soft pastel, artistic paper texture">Acquerello</button>
+<button class="chip" data-style=", cyberpunk, neon lights, futuristic night">Cyberpunk</button>
+<button class="chip" data-style=", 3d render, octane render, volumetric lighting">3D Render</button>
+<button class="chip" data-style=", minimalist, clean composition, modern vector">Minimalista</button>
+<button class="chip" data-style=", epic fantasy, magical atmosphere, ethereal lighting">Fantasy</button>
+</div></div>
+
+<div class="grid grid-cols-2 gap-3 mb-4">
+<div><label class="block text-xs text-[#9a9ab0] mb-1.5">Motore (auto)</label><select id="providerSelect" class="studio-input cursor-pointer text-xs">
+<option value="auto" selected>🤖 Automatico — rispetta ogni apertura</option>
+<option value="puter">Puter (serve http/https)</option>
+<option value="horde">AI Horde (funziona anche con file://)</option>
+<option value="pollinations-flux">Pollinations (Sana)</option>
+<option value="pollinations-gen">Pollinations Gen (può chiedere chiave)</option>
+<option value="craiyon">Craiyon</option>
+</select></div>
+<div><label class="block text-xs text-[#9a9ab0] mb-1.5">Numero immagini</label><select id="count" class="studio-input cursor-pointer"><option value="1" selected>1 immagine</option><option value="2">2 immagini</option></select></div>
+</div>
+
+<div class="grid grid-cols-2 gap-3 mb-4">
+<div><label class="block text-xs text-[#9a9ab0] mb-1.5">Proporzioni</label><select id="aspectRatio" class="studio-input cursor-pointer"><option value="1:1">Quadrata 1:1</option><option value="9:16">Verticale 9:16</option><option value="16:9">Orizzontale 16:9</option></select></div>
+<div><label class="block text-xs text-[#9a9ab0] mb-1.5">Modello Puter</label><select id="modelSelect" class="studio-input cursor-pointer text-xs"><option value="" selected>Automatico Puter</option><option value="gpt-image-2.6-flare">GPT Image 2.6 Flare</option><option value="gpt-image-2.6-sunburst">GPT Image 2.6 Sunburst</option></select></div>
+</div>
+
+<div id="errBox" class="hidden mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-red-200 text-xs"></div>
+<button id="genBtn" class="btn-primary w-full py-3.5 text-base cursor-pointer"><span id="genBtnText">✨ Genera — rispetta questa apertura</span></button>
+<p class="text-[11px] text-[#9a9ab0] mt-2 text-center">Il codice prova i motori in ordine con tempi realistici. Se uno non fa l'immagine passa al prossimo da solo.</p>
+</section>
+
+<section class="space-y-6">
+<div class="panel overflow-hidden"><div class="px-5 py-3.5 border-b border-[#2a2a38] flex justify-between"><h2 class="text-sm font-bold">✨ Anteprima</h2><span id="stageStatus" class="text-xs text-[#9a9ab0]">Pronto</span></div><div id="stage" class="min-h-[380px] bg-[#12121a] flex flex-col justify-center"><div class="text-center px-6 py-14 text-[#9a9ab0]"><div class="text-5xl mb-3">🖼️</div><h3 class="text-base font-bold text-white">Le tue immagini appariranno qui</h3></div></div></div>
+<div class="panel p-5"><div class="flex justify-between mb-4"><h2 class="font-bold">🖼️ Galleria</h2><button id="clearGalleryBtn" class="text-xs text-red-300 cursor-pointer">🗑️ Svuota</button><span id="galCount" class="text-xs px-2 py-0.5 rounded-full bg-[#12121a] border border-[#2a2a38] text-[#9a9ab0]">0 immagini</span></div><div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"><div class="col-span-full text-center text-[#9a9ab0] py-8 text-xs border border-dashed border-[#2a2a38] rounded-xl">Nessuna immagine ancora.</div></div></div>
+</section>
+</main>
+<footer class="mt-10 pt-5 border-t border-[#2a2a38] text-center text-xs text-[#9a9ab0]">Universale: Puter se http/https, AI Horde se file://, poi Pollinations e Craiyon · Versione 21 dic 2026 — motori corretti v1</footer>
+</div>
+<div id="modal" class="fixed inset-0 bg-black/90 hidden items-center justify-center p-4 z-50"><button id="modalClose" class="fixed top-4 right-5 w-10 h-10 rounded-full bg-white/15 text-white">✕</button><div class="max-w-5xl w-full flex flex-col items-center gap-3"><img id="modalImg" class="max-w-full max-h-[80vh] rounded-xl object-contain" /><p id="modalPrompt" class="text-xs"></p><a id="modalDownloadBtn" href="#" download class="px-4 py-2 rounded-lg bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-xs font-semibold">⬇️ Scarica</a></div></div>
+<div id="toast" class="fixed bottom-5 right-5 bg-[#1c1c28] border border-purple-500/50 text-white text-xs px-4 py-2.5 rounded-xl opacity-0 transition-opacity z-50"></div>
+<script>
+(function(){
+"use strict";
+// ============================================================
+// CODICE CHE RISPETTA OGNI APERTURA E OGNI PROMPT
+// - Ogni APERTURA: rileva protocollo (file:// vs http/https) e sceglie il motore giusto
+//   file://  -> Puter NON può funzionare (Unsupported Origin), usa AI Horde che non chiede origin
+//   http/https -> usa Puter (qualità migliore)
+// - Ogni PROMPT: prova i motori in ordine, se uno fallisce passa al successivo senza farti ricliccare
+// - Ricorda l'ultimo motore che ha funzionato in localStorage, così la prossima apertura lo riusa
+// ============================================================
+const $=id=>document.getElementById(id);
+const promptEl=$("prompt"),charCountEl=$("charCount"),styleChips=$("styleChips"),aspectRatioEl=$("aspectRatio"),countEl=$("count"),providerSelect=$("providerSelect"),modelSelect=$("modelSelect"),errBox=$("errBox"),genBtn=$("genBtn"),genBtnText=$("genBtnText"),stage=$("stage"),stageStatus=$("stageStatus"),galleryEl=$("gallery"),galCountEl=$("galCount"),modal=$("modal"),modalImg=$("modalImg"),modalPrompt=$("modalPrompt"),modalDownloadBtn=$("modalDownloadBtn"),toastEl=$("toast"),modeBadge=$("modeBadge"),openInfo=$("openInfo");
+
+let currentStyle="",generating=false,galleryItems=[];
+const LAST_OK_KEY="ai_studio_universale_last_ok_provider";
+const GALLERY_KEY="ai_studio_univ_gallery";
+const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(_){return false}},remove(k){try{localStorage.removeItem(k)}catch(_){}}};
+let lastOk = store.get(LAST_OK_KEY) || "";
+function errText(e){if(!e)return"errore sconosciuto";if(typeof e==="string")return e;return e.message||e.error?.message||e.code||JSON.stringify(e).slice(0,160)}
+function validImgUrl(u){return typeof u==="string" && (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(u)||/^https:\/\/[^\s"'<>]+$/.test(u))}
+
+// --- RISPETTA OGNI APERTURA ---
+const protocol = location.protocol; // "file:" oppure "http:" / "https:"
+const isFile = protocol === "file:";
+const isHttp = protocol === "http:" || protocol === "https:";
+// Il protocollo di QUESTA apertura vince sempre sull'ultimo motore ricordato:
+// prima lastOk poteva rimettere Puter su file:// (Unsupported Origin) o Pollinations su https.
+let autoProvider = isFile ? "horde" : "puter";
+if(isFile){
+  modeBadge.textContent = "📂 Aperto come file:// → uso AI Horde (Puter non può funzionare qui)";
+  modeBadge.style.background="rgba(251,191,36,.15)"; modeBadge.style.color="#fbbf24"; modeBadge.style.borderColor="rgba(251,191,36,.4)";
+  openInfo.innerHTML = "<strong class='text-white'>Hai aperto il file con doppio clic (file://).</strong> Puter qui direbbe <em>Unsupported Origin</em> perché non ha un indirizzo web. Per questo il codice ha scelto da solo <strong class='text-amber-300'>AI Horde</strong>, che funziona anche con file:// e non chiede login. Se invece apri il file dal link in chat (https) o con <code>python -m http.server</code>, il codice passerà da solo a Puter, che è più veloce e più definito. Non devi cambiare niente, lo fa lui a ogni apertura.";
+} else {
+  modeBadge.textContent = "🌐 Aperto come "+protocol+" → uso Puter (migliore qualità)";
+  openInfo.innerHTML = "<strong class='text-white'>Hai aperto il file da un indirizzo web ("+protocol+").</strong> Il codice ha scelto da solo <strong class='text-emerald-300'>Puter</strong>. Se apri lo stesso file con doppio clic (file://), alla prossima apertura sceglierà da solo AI Horde. Ogni apertura viene rispettata.";
+}
+if(providerSelect.value==="auto"){
+  // Mostra il provider scelto in automatico
+  openInfo.innerHTML += "<br><span class='text-[#9a9ab0]'>Motore automatico per questa apertura: <strong class='text-white'>"+autoProvider.toUpperCase()+"</strong> (scelto dal protocollo "+protocol+")"+(lastOk?". Ultimo motore che ha funzionato: "+escapeHtml(lastOk.toUpperCase())+" — lo ricordo, ma non scavalca il protocollo.":"")+". Puoi forzarlo dal menu Motore se vuoi.</span>";
+}
+
+let toastTimer=null;function showToast(m){toastEl.textContent=m;toastEl.classList.remove("opacity-0");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.add("opacity-0"),3000)}
+function showError(m){errBox.textContent=m;errBox.classList.remove("hidden")}function clearError(){errBox.classList.add("hidden");errBox.textContent=""}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const examples=["Un gatto astronauta che fluttua nello spazio, stile cinematografico, illuminazione drammatica","Un drago di cristallo che sorvola una città medievale al tramonto, atmosfera epica","Ritratto di una donna anziana sorridente in un mercato fiorito, luce naturale, effetto bokeh","Paesaggio alpino innevato delle Dolomiti con lago riflettente all'alba dorata","Città futuristica illuminata da neon viola e ciano sotto la pioggia notturna, cyberpunk"];
+promptEl.addEventListener("input",()=>{charCountEl.textContent=promptEl.value.length});
+$("randomPromptBtn").addEventListener("click",()=>{const p=examples[Math.floor(Math.random()*examples.length)];promptEl.value=p;charCountEl.textContent=p.length});
+styleChips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;styleChips.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));c.classList.add("active");currentStyle=c.dataset.style||""});
+
+function sizeFor(ar){const m={"1:1":[512,512],"9:16":[512,768],"16:9":[768,512]};return m[ar]||[512,512]}
+
+async function blobToDataUrl(b){return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(new Error("Lettura immagine fallita"));fr.readAsDataURL(b)})}
+async function imgElToDataUrl(imgEl){
+  const src=imgEl&&imgEl.src;
+  if(src&&src.startsWith("data:image/"))return src;
+  if(src&&/^https:\/\//.test(src)){try{const r=await fetch(src);if(r.ok){const b=await r.blob();if(b.type.startsWith("image"))return await blobToDataUrl(b)}}catch(_){/* prova canvas */}}
+  await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error("Immagine Puter non caricata in tempo")),20000);if(imgEl.complete&&imgEl.naturalWidth){clearTimeout(t);res()}else{imgEl.addEventListener("load",()=>{clearTimeout(t);res()},{once:true});imgEl.addEventListener("error",()=>{clearTimeout(t);rej(new Error("Immagine Puter non caricata"))},{once:true})}});
+  try{const c=document.createElement("canvas");c.width=imgEl.naturalWidth||1024;c.height=imgEl.naturalHeight||1024;c.getContext("2d").drawImage(imgEl,0,0);return c.toDataURL("image/png")}catch(_){if(src)return src;throw new Error("Immagine Puter non convertibile (CORS)")}
+}
+// --- 5 MOTORI, TIMEOUT REALISTICI PER OGNUNO ---
+function withTimeout(promise, label, ms){
+  let timer=null;
+  const timeout = new Promise((_,rej)=>{ timer=setTimeout(()=>rej(new Error(label+" timeout "+Math.round(ms/1000)+"s, passo al prossimo")), ms); });
+  return Promise.race([promise, timeout]).finally(()=>clearTimeout(timer));
+}
+async function viaPuter(fullPrompt, model, ar){
+  if(isFile) throw new Error("Puter non può funzionare da file:// (Unsupported Origin)");
+  if(typeof puter==="undefined"||!puter.ai||!puter.ai.txt2img) throw new Error("Libreria Puter non caricata (rete/CDN)");
+  const opts={aspect_ratio:ar||"1:1"}; if(model) opts.model=model;
+  const imgEl = await puter.ai.txt2img(fullPrompt, opts);
+  return await imgElToDataUrl(imgEl);
+}
+async function viaHorde(fullPrompt, ar, onStatus){
+  const [w,h]=sizeFor(ar);
+  const headers={"Content-Type":"application/json","apikey":"0000000000","Client-Agent":"ai-studio-universale:1.1"};
+  const create = await fetch("https://stablehorde.net/api/v2/generate/async", {
+    method:"POST", headers,
+    body: JSON.stringify({prompt: fullPrompt, params:{width:w,height:h,steps:25,sampler:"k_euler_a",cfg_scale:7,n:1}, models:["Deliberate"], r2:false, nsfw:false, censor_nsfw:true})
+  });
+  const cj = await create.json().catch(()=>({}));
+  if(!create.ok) throw new Error("Horde "+(cj.message||create.status));
+  const id = cj.id; if(!id) throw new Error("Horde nessun id");
+  const deadline=Date.now()+120000;
+  try{
+    while(Date.now()<deadline){
+      await new Promise(r=>setTimeout(r,4000));
+      const st = await fetch("https://stablehorde.net/api/v2/generate/check/"+encodeURIComponent(id), {headers:{"Client-Agent":"ai-studio-universale:1.1"}});
+      const sj = await st.json().catch(()=>({}));
+      if(!st.ok) throw new Error("Horde check "+(sj.message||st.status));
+      if(sj.is_possible===false) throw new Error("Horde: nessun volontario per questo modello ora");
+      if(sj.faulted) throw new Error("Horde fallito");
+      if(onStatus) onStatus("⏳ AI Horde in coda"+(sj.queue_position!=null?" · posizione "+sj.queue_position:"")+(sj.wait_time?" · attesa stimata "+sj.wait_time+"s":"")+"...");
+      if(sj.done){
+        const fin = await fetch("https://stablehorde.net/api/v2/generate/status/"+encodeURIComponent(id), {headers:{"Client-Agent":"ai-studio-universale:1.1"}});
+        const fj = await fin.json().catch(()=>({}));
+        const g=fj.generations&&fj.generations[0];
+        if(g&&g.img) return g.img.startsWith("http")?g.img:"data:image/webp;base64,"+g.img;
+        throw new Error("Horde finito senza immagine");
+      }
+    }
+    throw new Error("Horde ancora in coda dopo 120s");
+  }catch(e){
+    // Annulla la richiesta abbandonata, così non consuma i volontari per niente
+    fetch("https://stablehorde.net/api/v2/generate/status/"+encodeURIComponent(id),{method:"DELETE",headers:{"Client-Agent":"ai-studio-universale:1.1"}}).catch(()=>{});
+    throw e;
+  }
+}
+async function viaPollinationsFlux(fullPrompt, ar){
+  const [w,h]=sizeFor(ar);
+  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),55000);
+  try{
+    const r=await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&seed=${Math.floor(Math.random()*999999999)}&model=sana&nologo=true`, {signal:ctrl.signal});
+    if(!r.ok) throw new Error("Pollinations Sana "+r.status+(r.status===402?" Payment Required":""));
+    const b=await r.blob(); if(!b.type.startsWith("image")) throw new Error("Pollinations Sana non immagine");
+    return await blobToDataUrl(b);
+  } finally{ clearTimeout(t); }
+}
+async function viaPollinationsGen(fullPrompt, ar){
+  // Dominio alternativo gen.pollinations.ai, a volte su quando image.pollinations.ai è giù
+  const [w,h]=sizeFor(ar);
+  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),55000);
+  try{
+    const r=await fetch(`https://gen.pollinations.ai/image/${encodeURIComponent(fullPrompt)}?width=${w}&height=${h}&seed=${Math.floor(Math.random()*999999999)}&model=flux&nologo=true`, {signal:ctrl.signal});
+    if(!r.ok) throw new Error("Pollinations Gen "+r.status+(r.status===402?" Payment Required":""));
+    const b=await r.blob(); if(!b.type.startsWith("image")) throw new Error("Pollinations Gen non immagine");
+    return await blobToDataUrl(b);
+  } finally{ clearTimeout(t); }
+}
+async function viaCraiyon(fullPrompt){
+  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),55000);
+  try{
+    const r=await fetch("https://api.craiyon.com/v3", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({prompt: fullPrompt}), signal: ctrl.signal});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error("Craiyon "+r.status);
+    const imgs=j.images||j.data||[];
+    if(!imgs.length) throw new Error("Craiyon nessuna immagine");
+    const first = imgs[0];
+    if(typeof first==="string" && first.length>1000 && /^[A-Za-z0-9+/=\s]+$/.test(first)) return "data:image/jpeg;base64,"+first;
+    if(first && first.image) return "data:image/jpeg;base64,"+first.image;
+    throw new Error("Craiyon formato sconosciuto");
+  } finally{ clearTimeout(t); }
+}
+
+// --- RISPETTA OGNI PROMPT: prova in ordine, senza farti ricliccare ---
+// --- RISPETTA OGNI PROMPT: 5 ALTERNATIVE, 15 SECONDI OGNUNA ---
+async function generateSingle(fullPrompt, ar, model, onStatus){
+  const forced = providerSelect.value;
+  const all=["puter","horde","pollinations-flux","pollinations-gen","craiyon"];
+  let base;
+  if(forced!=="auto"&&all.includes(forced)) base=[forced,...all.filter(x=>x!==forced)];
+  else if(isFile) base=["horde","pollinations-flux","craiyon","pollinations-gen"]; // Puter escluso: da file:// fallisce sempre
+  else base=["puter","horde","pollinations-flux","craiyon","pollinations-gen"];
+  if(isFile) base=base.filter(x=>x!=="puter");
+  const names={"puter":"Puter","horde":"AI Horde","pollinations-flux":"Pollinations Sana","pollinations-gen":"Pollinations Gen","craiyon":"Craiyon"};
+  const timeouts={"puter":90000,"horde":130000,"pollinations-flux":60000,"pollinations-gen":40000,"craiyon":60000};
+  let lastErr=null;
+  for(let i=0;i<base.length;i++){
+    const prov=base[i], label=`${i+1}/${base.length} ${names[prov]}`;
+    try{
+      if(onStatus) onStatus(`⏳ ${label}...`);
+      let url;
+      if(prov==="puter") url=await withTimeout(viaPuter(fullPrompt,model,ar),"Puter",timeouts[prov]);
+      else if(prov==="horde") url=await withTimeout(viaHorde(fullPrompt,ar,onStatus),"AI Horde",timeouts[prov]);
+      else if(prov==="pollinations-flux") url=await withTimeout(viaPollinationsFlux(fullPrompt,ar),"Pollinations Sana",timeouts[prov]);
+      else if(prov==="pollinations-gen") url=await withTimeout(viaPollinationsGen(fullPrompt,ar),"Pollinations Gen",timeouts[prov]);
+      else url=await withTimeout(viaCraiyon(fullPrompt),"Craiyon",timeouts[prov]);
+      if(!validImgUrl(url)) throw new Error(names[prov]+" ha restituito un'immagine non valida");
+      store.set(LAST_OK_KEY,prov); lastOk=prov;
+      if(onStatus) onStatus(`✅ Fatto con ${names[prov]}`);
+      return {url,provider:prov};
+    }catch(e){
+      lastErr=e; console.warn(label,"fallito",e);
+      if(onStatus) onStatus(`❌ ${names[prov]}: ${errText(e).slice(0,90)} — passo al prossimo...`);
+      await new Promise(r=>setTimeout(r,600));
+    }
+  }
+  throw new Error("Nessun motore ha risposto. Ultimo errore: "+errText(lastErr));
+}
+
+async function handleGenerate(){
+  if(generating) return;
+  const raw=promptEl.value.trim();
+  if(!raw){showError("Scrivi prima una descrizione.");return}
+  clearError();generating=true;genBtn.disabled=true;genBtnText.textContent="⏳ Generazione...";
+  const count=parseInt(countEl.value,10)||1, ar=aspectRatioEl.value, model=modelSelect.value;
+  const enriched = raw + currentStyle + ", highly detailed, sharp focus";
+  stage.innerHTML="";const grid=document.createElement("div");grid.className=count===1?"p-4 flex justify-center":"p-4 grid grid-cols-1 sm:grid-cols-2 gap-3";
+  const cards=[];
+  for(let i=0;i<count;i++){const c=document.createElement("div");c.className="w-full max-w-[540px] rounded-xl bg-[#16161f] border border-[#2a2a38] flex flex-col items-center justify-center p-6";c.innerHTML=`<div class="flex flex-col items-center gap-3"><div class="spinner"></div><span class="text-xs text-[#9a9ab0]">Creazione ${i+1} di ${count}...</span></div>`;grid.appendChild(c);cards.push(c)}
+  stage.appendChild(grid);stageStatus.textContent=`Generazione...`;
+  let ok=0, firstErr="";
+  for(let idx=0;idx<cards.length;idx++){
+    const card=cards[idx];
+    try{
+      const {url:dataUrl,provider}=await generateSingle(enriched,ar,model,(msg)=>{const s=card.querySelector("span"); if(s) s.textContent=msg;});
+      ok++;
+      card.className="w-full max-w-[560px] rounded-xl bg-[#16161f] border border-[#2a2a38] overflow-hidden flex flex-col";
+      const fn=`ai-studio-universale-${Date.now()}-${idx+1}.png`;
+      card.innerHTML="";
+      const im=document.createElement("img");im.src=dataUrl;im.alt=raw;im.className="w-full h-auto max-h-[68vh] object-contain cursor-zoom-in";im.addEventListener("click",()=>openModal(dataUrl,raw));
+      const bar=document.createElement("div");bar.className="px-3 py-2 flex justify-between items-center";
+      const meta=document.createElement("span");meta.className="text-[11px] text-[#9a9ab0]";meta.textContent=ar+" · "+provider;
+      const dl=document.createElement("a");dl.href=dataUrl;dl.download=fn;dl.className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#8b5cf6] to-[#ec4899] text-xs font-semibold";dl.textContent="⬇️ Scarica";
+      bar.append(meta,dl);card.append(im,bar);
+      await addToGallery({id:Date.now()+"-"+idx,dataUrl,prompt:raw,provider});
+    }catch(e){firstErr=errText(e);card.innerHTML=`<div class="p-6 text-center text-xs text-red-300">❌ ${escapeHtml(firstErr)}</div>`}
+  }
+  stageStatus.textContent=ok?`Fatto: ${ok} / ${count}`:`Errore`;
+  if(ok===0&&firstErr) showError(firstErr); else if(ok>0) showToast("✅ Fatto, rispettando questa apertura e questo prompt!");
+  generating=false;genBtn.disabled=false;genBtnText.textContent="✨ Genera — rispetta questa apertura";
+}
+genBtn.addEventListener("click",handleGenerate);
+promptEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) handleGenerate()});
+function saveGallery(){
+  let items=galleryItems.slice();
+  while(items.length){
+    if(store.set(GALLERY_KEY,JSON.stringify(items))){if(items.length<galleryItems.length){galleryItems=items;showToast("Galleria piena: ho tolto le immagini più vecchie per salvare le nuove")}return true}
+    items.pop();
+  }
+  showToast("⚠️ Immagine non salvata in galleria: spazio del browser pieno. Scaricala ora.");
+  return false;
+}
+async function shrinkForGallery(dataUrl){
+  if(!dataUrl.startsWith("data:image/")||dataUrl.length<350000)return dataUrl;
+  try{
+    const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=dataUrl});
+    const scale=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*scale);c.height=Math.round(im.naturalHeight*scale);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    return c.toDataURL("image/jpeg",0.85);
+  }catch(_){return dataUrl}
+}
+async function addToGallery(it){it.dataUrl=await shrinkForGallery(it.dataUrl);galleryItems.unshift(it);saveGallery();renderGallery()}
+function renderGallery(){
+  const total=galleryItems.length;galCountEl.textContent=total===1?"1 immagine":total+" immagini";
+  galleryEl.innerHTML="";
+  if(!total){const d=document.createElement("div");d.className="col-span-full text-center text-[#9a9ab0] py-8 text-xs border border-dashed border-[#2a2a38] rounded-xl";d.textContent="Nessuna immagine ancora.";galleryEl.appendChild(d);return}
+  galleryItems.forEach(item=>{
+    const el=document.createElement("div");el.className="gitem";
+    const im=document.createElement("img");im.src=item.dataUrl;im.alt=item.prompt||"Immagine generata";im.loading="lazy";
+    im.addEventListener("click",()=>openModal(item.dataUrl,item.prompt));
+    const del=document.createElement("button");del.textContent="🗑️";del.title="Cancella questa immagine";del.setAttribute("aria-label","Cancella questa immagine");
+    del.className="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-black/60 text-white text-xs cursor-pointer";
+    del.addEventListener("click",ev=>{ev.stopPropagation();if(confirm("Cancellare questa immagine dalla galleria?")){galleryItems=galleryItems.filter(x=>x!==item);saveGallery();renderGallery();showToast("Immagine cancellata")}});
+    el.append(im,del);galleryEl.appendChild(el);
+  });
+}
+$("clearGalleryBtn").addEventListener("click",()=>{if(!galleryItems.length)return;if(confirm("Svuotare tutta la galleria? Le immagini salvate nel browser verranno cancellate.")){galleryItems=[];store.remove(GALLERY_KEY);renderGallery();showToast("Galleria svuotata")}});
+function openModal(url,p){modalImg.src=url;modalPrompt.textContent=p||"";modalDownloadBtn.href=url;modal.classList.remove("hidden");modal.classList.add("flex")}
+function closeModal(){modal.classList.add("hidden");modal.classList.remove("flex");modalImg.src=""}
+$("modalClose").addEventListener("click",closeModal);document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.classList.contains("hidden"))closeModal()});modal.addEventListener("click",e=>{if(e.target===modal)closeModal()});
+try{const parsed=JSON.parse(store.get(GALLERY_KEY)||"[]");galleryItems=Array.isArray(parsed)?parsed.filter(x=>x&&validImgUrl(x.dataUrl)).map(x=>({id:String(x.id||Date.now()),dataUrl:x.dataUrl,prompt:String(x.prompt||""),provider:String(x.provider||"")})):[]}catch(_){galleryItems=[]}renderGallery();
+})();
+</script>
+</body>
+</html>
